@@ -26,6 +26,7 @@ struct Config {
 
     // [game]
     bool pause_on_focus_loss = false;  // the game's own behaviour; off, the server does not wait
+    bool classic_heli_controls = true;
     int chat_font_size = 18;           // pixels at 1080p
     bool native_players = true;        // other players as the game's own player peds; off = script chars
     bool remove_buildings = true;      // RemoveBuildingForPlayer as SA-MP does it; off = the map stays whole

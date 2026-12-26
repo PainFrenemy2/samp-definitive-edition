@@ -1,6 +1,7 @@
 #include "game/remote.h"
 
 #include "debuglog.h"
+#include "config.h"
 
 #include <windows.h>
 
@@ -188,6 +189,7 @@ PadAxisFn o_steer_lr = nullptr;
 PadAxisFn o_steer_ud = nullptr;
 using HeliInputsFn = void(__fastcall*)(uintptr_t heli, uint8_t pad);
 HeliInputsFn o_heli_inputs = nullptr;
+bool with_gamepad();
 PadAxisFn o_accelerate = nullptr;
 PadAxisFn o_brake = nullptr;
 PadAxisFn o_handbrake = nullptr;
@@ -857,6 +859,12 @@ void __fastcall hk_heli_inputs(uintptr_t heli, uint8_t pad_index) {
         return;
     } else if (first_pad_off()) {
         s = pilot::Stick();
+    } else if (config().classic_heli_controls && !with_gamepad()) {
+        const auto axis = [](bool positive, bool negative) { return float(positive) - float(negative); };
+        s.yaw = axis(input::down('E'), input::down('Q'));
+        s.lift = axis(input::down('W'), input::down('S'));
+        s.roll = axis(input::down(VK_LEFT) || input::down(VK_NUMPAD4), input::down(VK_RIGHT) || input::down(VK_NUMPAD6));
+        s.pitch = axis(input::down(VK_DOWN) || input::down(VK_NUMPAD2), input::down(VK_UP) || input::down(VK_NUMPAD8));
     } else if (!o_horn(pad)) {
         s = pilot::tipped(s, action_held(kActionNoseDown) || input::down(VK_NUMPAD8),
                           action_held(kActionNoseUp) || input::down(VK_NUMPAD2));
