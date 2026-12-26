@@ -8,18 +8,28 @@
 namespace sampde::text {
 namespace {
 
-constexpr UINT kCyrillic = 1251, kThai = 874;  // Windows-874 and TIS-620 share the byte mapping for Thai letters
+constexpr UINT kCyrillic = 1251, kThai = 874, kBaltic = 1257;
+
+constexpr UINT automatic_code_page(UINT acp, UINT locale_code_page) {
+    if (acp == kThai || locale_code_page == kThai) return kThai;
+    if (acp == kBaltic || (acp == CP_UTF8 && locale_code_page == kBaltic)) return kBaltic;
+    return kCyrillic;
+}
+static_assert(automatic_code_page(874, 874) == 874 && automatic_code_page(1257, 1257) == 1257);
+static_assert(automatic_code_page(CP_UTF8, 874) == 874 && automatic_code_page(CP_UTF8, 1257) == 1257);
+static_assert(automatic_code_page(1252, 874) == 874);
+static_assert(automatic_code_page(1252, 1252) == 1251 && automatic_code_page(CP_UTF8, 1252) == 1251);
 
 std::atomic<UINT> g_chosen{0};
 
 UINT server_code_page() {
     if (const UINT chosen = g_chosen) return chosen;
     static const UINT code_page = []() -> UINT {
-        if (GetACP() == kThai) return kThai;
-        // The system locale is still Thai when Windows uses UTF-8 as its ACP.
+        const UINT acp = GetACP();
         wchar_t name[8] = {};
-        if (GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, name, 8) && std::wcscmp(name, L"874") == 0) return kThai;
-        return kCyrillic;
+        const UINT locale_code_page = GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE, name, 8)
+                                          ? static_cast<UINT>(std::wcstoul(name, nullptr, 10)) : 0;
+        return automatic_code_page(acp, locale_code_page);
     }();
     return code_page;
 }

@@ -2,9 +2,8 @@
 
 #include <string>
 
-// Texts of SA-MP servers come as bytes, in the code page of the people they are for. Whoever has a Thai Windows gets them
-// as Thai, everybody else as Cyrillic, whatever Windows they have. A player of other servers names their code page in
-// samp-de.ini.
+// Server text uses the selected code page. Automatic mode recognises Thai and Baltic system locales and otherwise uses
+// Cyrillic; the player can choose a code page explicitly in samp-de.ini.
 namespace sampde::text {
 
 void use_code_page(unsigned code_page);  // at the start, before any text is read; 0: as above

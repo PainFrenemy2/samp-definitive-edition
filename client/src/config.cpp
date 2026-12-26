@@ -26,7 +26,7 @@ const char kDefaultIni[] =
     "password=\r\n"
     "; the release of SA-MP 0.3.7 the server is told, R1 to R5: some servers let only a newer one in\r\n"
     "client_version=R2\r\n"
-    "; code page of the server's texts: 0 = by itself (1251, on a Thai Windows 874), or its number: 1250, 1252, 1254,\r\n"
+    "; server text code page: 0 = automatic (Thai 874, Baltic 1257, otherwise 1251), or a number such as 1250, 1252, 1254,\r\n"
     "; 65001 for UTF-8 ...\r\n"
     "text_code_page=0\r\n"
     "\r\n"
