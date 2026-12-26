@@ -54,6 +54,7 @@ enum class Turn : uint8_t {
     Place,     // where the player is, as the server counts on it: only a spawn comes first
     Interior,  // which stays the same at a spawn
     Spawn,     // nobody's turn before the player is there
+    Sound,
 };
 
 struct Order {
@@ -355,7 +356,7 @@ void sound_at(int32_t sound, const msg::Vec& at) {
             g_recording = Recording::loads;
         }
         return true;
-    });
+    }, Turn::Sound);
 }
 
 }  // namespace
@@ -549,7 +550,10 @@ bool on_rpc(uint8_t id, net::BitStream in) {
     }
     case msg::PlaySound::kId: {
         msg::PlaySound m;
-        if (m.read(in)) sound_at(static_cast<int32_t>(m.sound), m.pos);
+        if (m.read(in)) {
+            if (m.sound > 1) audio::server_audio();
+            sound_at(static_cast<int32_t>(m.sound), m.pos);
+        }
         return true;
     }
     case msg::Explosion::kId: {
@@ -579,6 +583,11 @@ void run(bool in_world, bool spawning) {
     g_spawning = spawning;
     const uintptr_t me = ped::local();
     if (g_drunk > 0) --g_drunk;
+    for (auto it = g_orders.begin(); it != g_orders.end();) {
+        if (it->turn != Turn::Sound) { ++it; continue; }
+        if (run_guarded(*it, me, -1) < 0) SLOG("orders: %s failed with an exception, dropped", it->what);
+        it = g_orders.erase(it);
+    }
     if (!me) return;
     const int32_t handle = ped::handle_of(me);
     if (handle < 0) return;

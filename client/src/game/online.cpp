@@ -1480,7 +1480,7 @@ void tick() {
     pump_commands();
     if (!native_players()) update_remotes(g_spawn == SpawnState::Done);
     update_tags(g_spawn == SpawnState::Done);
-    music::update(GetTickCount64() - g_script_at > 500);  // the scripts stand still in the game's menu
+    music::update(GetTickCount64() - g_script_at > 500 && !classselect::on());
     tell_crashlog(g_spawn == SpawnState::Done);
 
     if (g_spawn == SpawnState::Done || camera::spectating()) {

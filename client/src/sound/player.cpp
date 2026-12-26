@@ -19,8 +19,8 @@ namespace sampde::sound {
 namespace {
 
 constexpr int kPieceMs = 200;
-constexpr UINT32 kMostPieces = 50;   // ten seconds ahead at most: a station sends no faster than it plays
-constexpr UINT32 kFirstPieces = 5;   // so much has to be here before it is heard, and again after it ran dry
+constexpr UINT32 kMostPieces = 10;
+constexpr UINT32 kFirstPieces = 2;
 constexpr size_t kMostList = 64 * 1024;
 
 // The game's own engine is the same code of Windows in the end, so the callers of a buffer do not tell the two apart. The
@@ -121,7 +121,8 @@ struct Player::Music : Sink {
             SLOG("music: %d Hz with %d channels are refused", rate, count);
             return false;
         }
-        voice->SetVolume(volume);
+        const HRESULT volume_result = voice->SetVolume(volume);
+        if (FAILED(volume_result)) SLOG("music: initial volume failed (%#lx)", volume_result);
         channels = count;
         wanted = static_cast<size_t>(rate * kPieceMs / 1000 * count);
         SLOG("music: %d Hz, %d channels", rate, count);
@@ -264,7 +265,10 @@ void Player::volume(float v) {
     if (!music_) return;
     std::lock_guard<std::mutex> lock(music_->mutex);
     music_->volume = v;
-    if (music_->voice) music_->voice->SetVolume(v);
+    if (music_->voice) {
+        const HRESULT result = music_->voice->SetVolume(v);
+        if (FAILED(result)) SLOG("music: volume %.3f failed (%#lx)", v, result);
+    }
 }
 
 Player::State Player::state() const {
