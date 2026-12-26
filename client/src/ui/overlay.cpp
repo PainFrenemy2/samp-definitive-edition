@@ -165,10 +165,12 @@ void load_fonts(UINT height, double now) {
     static const ImWchar servers[] = {0x0020, 0x00FF, 0x0401, 0x045F, 0x0490, 0x0491, 0x2010, 0x2044, 0x20AC,
                                       0x20AC, 0x2116, 0x2116, 0x2122, 0x2122, 0x2190, 0x2193, 0};
     static const ImWchar thai_letters[] = {0x0E01, 0x0E5B, 0};
-    const bool thai = text::servers_are_thai();
     static ImVector<ImWchar> ranges;  // read when the atlas is built, on the next frame
     const int texts = lang::version();
     const std::u16string letters = lang::letters();
+    const bool thai = text::servers_are_thai() || std::any_of(letters.begin(), letters.end(), [](char16_t c) {
+        return c >= 0x0E00 && c <= 0x0E7F;
+    });
     ImFontGlyphRangesBuilder builder;
     builder.AddRanges(servers);
     if (thai) builder.AddRanges(thai_letters);
