@@ -225,7 +225,7 @@ bool handle_message(const MSG& msg) {
     if (msg.message != WM_KEYDOWN && msg.message != WM_CHAR) return false;
 
     std::lock_guard<std::mutex> lock(g_mutex);
-    if (g_typing && (!overlay::hud_visible() || dialog::is_open())) g_typing = false;
+    if (g_typing && !overlay::hud_visible()) close_input();
     if (msg.message == WM_CHAR) {
         if (!g_typing) return false;
         type(static_cast<wchar_t>(msg.wParam));
@@ -243,7 +243,7 @@ bool handle_message(const MSG& msg) {
         return true;
     }
     if (repeat && g_swallowed.test(key)) return true;  // e.g. Enter held after sending
-    if (!repeat && (key == 'T' || key == VK_F6) && overlay::hud_visible() && !dialog::is_open() && overlay::active() &&
+    if (!repeat && (key == 'T' || key == VK_F6) && overlay::hud_visible() && overlay::active() &&
         loading::finished()) {
         open_input();
         g_opening = key;
@@ -412,10 +412,9 @@ bool draw_input(const overlay::Frame& f, float top, bool live) {
 }  // namespace
 
 void draw(const overlay::Frame& f) {
-    const bool asked = dialog::is_open(), covered = asked || scoreboard::is_open() || palette::is_open();
+    const bool covered = scoreboard::is_open() || palette::is_open();
     std::lock_guard<std::mutex> lock(g_mutex);
     g_has_mouse = false;
-    if (asked && g_typing) close_input();  // the keys are the dialog's
     if (netstats::visible() && !g_typing) return;  // F5 held: the figures of the network in its place, as in SA-MP
     const ImGuiIO& io = ImGui::GetIO();
     const bool live = g_typing && !covered && ImGui::IsMousePosValid();

@@ -65,8 +65,6 @@ std::string picture_of(int reason) {
     switch (reason) {
     case kRunOver: return "SanAndreas/UI/Textures/Buttons/VGD/T_icon_vehicle_enter_BC";
     case kRotor: return "SanAndreas/UI/Textures/Buttons/VGD/T_hud_chopper_BC";
-    case kConnect:
-    case kDisconnect: return "SanAndreas/UI/Textures/Buttons/VGD/T_hud_exit_BC";
     default: break;
     }
     const char* weapon = weapon_picture(reason);
@@ -158,6 +156,13 @@ void draw_blast(const Pen& pen) {  // the star of an explosion
     pen.list->AddConcavePolyFilled(points, 16, pen.colour);
 }
 
+void draw_computer(const Pen& pen) {
+    // SA-MP's join/leave symbol: a monitor with a short stand on the black plate.
+    pen.list->AddRectFilled(pen.p(0.25f, 0.23f), pen.p(0.75f, 0.66f), pen.colour, 0.035f * pen.side);
+    pen.list->AddRectFilled(pen.p(0.45f, 0.66f), pen.p(0.55f, 0.76f), pen.colour);
+    pen.list->AddRectFilled(pen.p(0.31f, 0.76f), pen.p(0.69f, 0.82f), pen.colour, 0.02f * pen.side);
+}
+
 void draw_fall(const Pen& pen) {  // somebody falls on the back, arms and legs up
     pen.dot(0.24f, 0.5f, 0.105f, pen.colour);
     pen.stroke(0.37f, 0.62f, 0.58f, 0.74f, 0.17f);
@@ -191,13 +196,13 @@ void draw_sign(ImDrawList* list, const ImVec2& at, float side, int reason, float
     const ImU32 colour = theme::fade(reason == kConnect ? IM_COL32(110, 150, 255, 255) : reason == kDisconnect ? IM_COL32(255, 92, 92, 255) : theme::kWhite, alpha);
     const float edge = std::round(side * 0.09f);
     if (ID3D11ShaderResourceView* view = picture(reason, static_cast<int>(side - 2 * edge))) {
-        const bool mirrored = reason == kConnect;  // the man comes in
         list->AddImage(reinterpret_cast<ImTextureID>(view), ImVec2(at.x + edge, at.y + edge), ImVec2(at.x + side - edge, at.y + side - edge),
-                       ImVec2(mirrored ? 1.0f : 0.0f, 0), ImVec2(mirrored ? 0.0f : 1.0f, 1), colour);
+                       ImVec2(0, 0), ImVec2(1, 1), colour);
         return;
     }
     const Pen pen{list, at, side, colour};
-    if (reason == kExplosion) draw_blast(pen);
+    if (reason == kConnect || reason == kDisconnect) draw_computer(pen);
+    else if (reason == kExplosion) draw_blast(pen);
     else if (reason == kFall) draw_fall(pen);
     else draw_skull(pen, plate);
 }

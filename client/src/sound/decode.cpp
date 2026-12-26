@@ -292,11 +292,16 @@ std::string first_of_playlist(std::string_view text) {
         const size_t end = text.find_first_of("\r\n");
         std::string_view line = text.substr(0, end);
         text = end == std::string_view::npos ? std::string_view() : text.substr(end + 1);
-        const size_t equals = line.find('=');
-        if (line.size() > 4 && (line[0] == 'F' || line[0] == 'f') && equals != std::string_view::npos && equals < 8) line.remove_prefix(equals + 1);
         while (!line.empty() && (line.front() == ' ' || line.front() == '\t' || line.front() == '\xEF' || line.front() == '\xBB' || line.front() == '\xBF')) line.remove_prefix(1);
         while (!line.empty() && (line.back() == ' ' || line.back() == '\t')) line.remove_suffix(1);
-        if (line.compare(0, 7, "http://") == 0 || line.compare(0, 8, "https://") == 0) return std::string(line);
+        if (line.empty() || line.front() == '#' || line.front() == '[') continue;
+        const size_t equals = line.find('=');
+        if (equals != std::string_view::npos && line.find("://") == std::string_view::npos &&
+            line.substr(0, equals).find_first_of("/?") == std::string_view::npos) {
+            if (line.size() <= 4 || (line[0] != 'F' && line[0] != 'f') || equals >= 8) continue;
+            line.remove_prefix(equals + 1);
+        }
+        if (!line.empty()) return std::string(line);
     }
     return {};
 }

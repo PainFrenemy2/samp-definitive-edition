@@ -5,6 +5,7 @@
 #include <cmath>
 #include <string>
 
+#include "audio.h"
 #include "game/memory.h"
 #include "game/offsets.h"
 #include "game/ped.h"
@@ -83,9 +84,15 @@ bool on_rpc(uint8_t id, net::BitStream in) {
     }
     if (id != msg::AudioStream::kId) return false;
     msg::AudioStream m;
-    if (!m.read(in)) return true;
+    if (!m.read(in)) {
+        SLOG("music: invalid audio stream request");
+        return true;
+    }
     stop();
     g_wanted = m;
+    if (!m.url.empty()) audio::server_audio();
+    SLOG("music: audio stream requested (spatial %d, radius %.1f, address %s)",
+         m.around != 0, m.distance, m.url.empty() ? "empty" : "present");
     return true;
 }
 
@@ -96,7 +103,11 @@ void update(bool menu) {
     // samp.dll drops the music when the volume is 0. Here it waits: it begins once the player turns the volume up.
     const float radio = radio_volume();
     if (!g_playing) {
-        if (radio <= 0) return;
+        if (radio <= 0) {
+            static bool reported = false;
+            if (!reported) SLOG("music: waiting for game music volume above zero"), reported = true;
+            return;
+        }
         g_playing = true;
         if (settings::get(settings::Key::MusicMessages))
             chat::say(lang::tr(lang::Id::say_music, {{"url", readable(g_wanted.url)}}));

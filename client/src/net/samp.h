@@ -271,6 +271,7 @@ struct SessionConfig {
     uint16_t port = 7777;
     std::string name = "Player";
     std::string password;
+    std::string client_version = "R2";
     bool auto_spawn = false;  // nobody is there to choose a class (tools): take the first one
 };
 

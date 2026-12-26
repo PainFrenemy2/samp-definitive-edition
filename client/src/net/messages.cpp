@@ -31,7 +31,9 @@ bool parse(BitStream& in, T& message, std::string& out) {
 
 bool PlayerColour::read(BitStream& in) { return in.read_u16(player) && in.read_u32(colour); }
 
-bool PlayerName::read(BitStream& in) { return in.read_u16(player) && in.read_str8(name) && in.read_u8(success); }
+bool PlayerName::read(BitStream& in) {
+    return in.read_u16(player) && in.read_str8(name) && name.size() <= 24 && in.read_u8(success);
+}
 
 bool ShowNameTag::read(BitStream& in) { return in.read_u16(player) && in.read_u8(show); }
 

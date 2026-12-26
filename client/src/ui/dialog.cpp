@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "log.h"
+#include "ui/chat.h"
 #include "ui/keyboard.h"
 #include "ui/overlay.h"
 #include "ui/text.h"
@@ -648,7 +649,7 @@ void draw(const overlay::Frame& f) {
         return;
     }
     const float alpha = g_state == State::Open ? theme::ease(t) : 1 - t;
-    draw_open(f, alpha, g_state == State::Open ? (1 - alpha) * 14 * f.ui : 0, g_state == State::Open);
+    draw_open(f, alpha, g_state == State::Open ? (1 - alpha) * 14 * f.ui : 0, g_state == State::Open && !chat::typing());
 }
 
 }  // namespace sampde::dialog

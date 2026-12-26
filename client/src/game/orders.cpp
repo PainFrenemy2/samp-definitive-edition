@@ -1,4 +1,6 @@
 #include "game/orders.h"
+#include "audio.h"
+#include "debuglog.h"
 
 #include <windows.h>
 
@@ -314,13 +316,25 @@ void keep_in_bounds(uintptr_t me) {
 }
 
 void sound_at(int32_t sound, const msg::Vec& place) {
-    order("sound", [sound, place](uintptr_t me, int32_t) {
-        msg::Vec at = place;
-        if (at.x == 0.0f && at.y == 0.0f && at.z == 0.0f) {  // no place: where we are
-            const ped::Vec3 p = ped::position(me);
-            at = {p.x, p.y, p.z};
+    DLOG("orders: requested sound %d at %.2f %.2f %.2f", sound, place.x, place.y, place.z);
+    order("sound", [sound, place, requested = false](uintptr_t, int32_t) mutable {
+        const msg::Vec at = place;  // R5 passes the server's coordinates through, including (0, 0, 0).
+        if (sound == 0) {
+            native::Command(0x040D).i(1).run();  // clear_mission_audio
+        } else if (sound >= 2000) {
+            if (!requested) {
+                native::Command(0x040D).i(1).run();
+                native::Command(0x03CF).i(1).i(sound).run();  // preload_mission_audio
+                native::Command(0x03D7).i(1).f(at.x).f(at.y).f(at.z).run();
+                requested = true;
+            }
+            if (!native::Command(0x03D0).i(1).run()) return false;
+            native::Command(0x03D1).i(1).run();  // play_mission_audio
+            DLOG("orders: mission sound %d started", sound);
+        } else {
+            native::Command(0x018C).f(at.x).f(at.y).f(at.z).i(sound).run();  // add_one_off_sound
+            DLOG("orders: one-off sound %d sent to game", sound);
         }
-        native::Command(0x018C).f(at.x).f(at.y).f(at.z).i(sound).run();  // add_one_off_sound
         return true;
     });
 }
@@ -519,7 +533,8 @@ bool on_rpc(uint8_t id, net::BitStream in) {
     }
     case msg::PlaySound::kId: {
         msg::PlaySound m;
-        if (!m.read(in) || m.sound <= 1) return true;  // 0 and 1 stop sounds in SA-MP: no such thing here
+        if (!m.read(in) || m.sound == 1) return true;  // outdoor ambience disable is not implemented
+        if (m.sound != 0) audio::server_audio();
         sound_at(static_cast<int32_t>(m.sound), m.pos);
         return true;
     }
@@ -614,7 +629,9 @@ void stop_animation(int32_t handle) {
         const uintptr_t ped = ped::from_handle(handle);
         if (!ped) return true;
         if (!ped::vehicle(ped)) {
-            native::Command(0x0687).i(handle).run();  // clear_char_tasks
+            // Entry tasks can ignore a normal clear. Other on-foot animations retain the
+            // gentler clear so unrelated server requests do not reset movement abruptly.
+            native::Command(gets_in(ped) ? 0x0792 : 0x0687).i(handle).run();
             return true;
         }
         // It throws SA-MP's player out of the vehicle, on the spot. Servers make use of that (RemovePlayerFromVehicle with

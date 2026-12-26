@@ -4,12 +4,15 @@
 
 #include <cwchar>
 
+#include "config.h"
+
 namespace sampde::text {
 namespace {
 
 constexpr UINT kCyrillic = 1251, kThai = 874;  // Windows-874 and TIS-620 share the byte mapping for Thai letters
 
 UINT server_code_page() {
+    if (config().text_code_page > 0) return static_cast<UINT>(config().text_code_page);
     static const UINT code_page = []() -> UINT {
         if (GetACP() == kThai) return kThai;
         // The system locale is still Thai when Windows uses UTF-8 as its ACP.

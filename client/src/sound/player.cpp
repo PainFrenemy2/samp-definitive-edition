@@ -177,10 +177,23 @@ struct Player::Music : Sink {
                     if (!n) break;
                     text.append(reinterpret_cast<const char*>(part), n);
                 }
-                at = first_of_playlist(text);
-                if (at.empty()) {
+                const std::string entry = first_of_playlist(text);
+                if (entry.empty()) {
                     SLOG("music: a list without an address");
                     return;
+                }
+                if (entry.find("://") != std::string::npos) {
+                    at = entry;
+                } else {
+                    Address base;
+                    if (!parse(at, base)) return;
+                    const std::string root = std::string(base.secure ? "https://" : "http://") + base.host + ":" + std::to_string(base.port);
+                    if (entry.compare(0, 2, "//") == 0) at = std::string(base.secure ? "https:" : "http:") + entry;
+                    else if (entry[0] == '/') at = root + entry;
+                    else {
+                        const std::string path = base.path.substr(0, base.path.find('?'));
+                        at = root + path.substr(0, path.rfind('/') + 1) + entry;
+                    }
                 }
                 continue;
             }

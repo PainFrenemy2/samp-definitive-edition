@@ -812,10 +812,10 @@ void apply_world(uint8_t id, const net::BitStream& data) {
     if (id == net::msg::PlayerColour::kId) {
         net::msg::PlayerColour m;
         auto it = m.read(in) ? g_remotes.find(m.player) : g_remotes.end();
-        if (it != g_remotes.end() && m.colour >> 8) it->second.rgb = m.colour >> 8;
+        if (it != g_remotes.end()) it->second.rgb = m.colour >> 8;
     } else if (id == net::msg::PlayerName::kId) {
         net::msg::PlayerName m;
-        auto it = m.read(in) ? g_remotes.find(m.player) : g_remotes.end();
+        auto it = m.read(in) && m.success == 1 ? g_remotes.find(m.player) : g_remotes.end();
         if (it != g_remotes.end()) it->second.name = m.name;
     } else if (id == net::msg::PlayerEntersVehicle::kId) {
         net::msg::PlayerEntersVehicle m;
@@ -1437,6 +1437,7 @@ void tick() {
         sc.port = static_cast<uint16_t>(cfg.port);
         sc.name = cfg.name;
         sc.password = cfg.password;
+        sc.client_version = cfg.client_version;
         g_session = new net::Session();
         g_session->start(sc);
         forget_launch_ticket();  // the next start of the game by itself is the plain game

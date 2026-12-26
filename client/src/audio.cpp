@@ -20,6 +20,7 @@ namespace sampde::audio {
 namespace {
 
 std::atomic<bool> g_in_world{false};
+std::atomic<bool> g_server_audio{false};
 
 // While the game loads every buffer of sound it hands to Windows is marked silent (AUDCLNT_BUFFERFLAGS_SILENT): none of
 // it is heard, whichever session or device it plays on. A mute of its sessions was not enough, the spray can of the
@@ -154,7 +155,7 @@ int set_mute(int on, Heard* heard = nullptr) {
 
 void run() {
     const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
-    g_silent = true;
+    g_silent = !g_server_audio.load();
     const bool hooked = hook_streams();
     std::set<DWORD> others;  // other programs heard meanwhile, in the log once
     // From the start of the process, before the logos of the game make their sounds, until the loading screen is
@@ -174,6 +175,7 @@ void run() {
         sounding = loudest > 0.02f;
     };
     while (true) {
+        if (g_server_audio.load()) break;
         const ULONGLONG now = GetTickCount64();
         const bool covering = loading::covering();
         covered = covered || covering;
@@ -223,5 +225,9 @@ void run() {
 void install() { std::thread(run).detach(); }
 
 void in_the_world() { g_in_world = true; }
+void server_audio() {
+    g_server_audio = true;
+    g_silent = false;
+}
 
 }  // namespace sampde::audio
